@@ -1,6 +1,5 @@
-
 const ContactMessage = require("../../models/mainWebsite/ContactMessage");
-const { sendEmail } = require("../../services/emailService");
+const { sendEmail } = require("../../services/auth/emailService");
 
 const allowedRoles = [
   "School Owner",
@@ -21,8 +20,7 @@ const allowedStudentCounts = [
 const allowedPlans = ["", "Starter", "Professional", "Enterprise"];
 const allowedBillingCycles = ["monthly", "yearly", "custom"];
 
-const isValidEmail = (email) =>
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 const escapeHtml = (value) =>
   String(value).replace(/[&<>"']/g, (char) => {
@@ -175,7 +173,7 @@ const submitContactEnquiry = async (req, res) => {
           Object.entries(cleanData).map(([key, value]) => [
             key,
             escapeHtml(value),
-          ])
+          ]),
         );
 
         await sendEmail({
@@ -207,14 +205,11 @@ const submitContactEnquiry = async (req, res) => {
           `,
         });
       } catch (emailError) {
-        console.error(
-          "Contact enquiry email failed:",
-          emailError.message
-        );
+        console.error("Contact enquiry email failed:", emailError.message);
       }
     } else {
       console.warn(
-        "SUPER_ADMIN_EMAIL is not configured; enquiry saved without email notification."
+        "SUPER_ADMIN_EMAIL is not configured; enquiry saved without email notification.",
       );
     }
 
@@ -224,14 +219,12 @@ const submitContactEnquiry = async (req, res) => {
       enquiryId: enquiry._id,
     });
   } catch (error) {
-    console.error(
-      "Contact enquiry submission failed:",
-      error.message
-    );
+    console.error("Contact enquiry submission failed:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "Unable to submit your enquiry right now. Please try again later.",
+      message:
+        "Unable to submit your enquiry right now. Please try again later.",
     });
   }
 };
@@ -239,8 +232,7 @@ const submitContactEnquiry = async (req, res) => {
 // Super Admin: Get all contact enquiries.
 const getContactEnquiries = async (req, res) => {
   try {
-    const enquiries = await ContactMessage.find()
-      .sort({ createdAt: -1 });
+    const enquiries = await ContactMessage.find().sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
@@ -294,8 +286,7 @@ const getContactEnquiryById = async (req, res) => {
     }
 
     const isSuperAdmin = req.user.role === "superAdmin";
-    const isOwner =
-      enquiry.userId.toString() === req.user._id.toString();
+    const isOwner = enquiry.userId.toString() === req.user._id.toString();
 
     if (!isSuperAdmin && !isOwner) {
       return res.status(403).json({
@@ -334,9 +325,7 @@ const getContactEnquiryById = async (req, res) => {
 // Super Admin: Delete contact enquiry.
 const deleteContactEnquiry = async (req, res) => {
   try {
-    const enquiry = await ContactMessage.findByIdAndDelete(
-      req.params.id
-    );
+    const enquiry = await ContactMessage.findByIdAndDelete(req.params.id);
 
     if (!enquiry) {
       return res.status(404).json({
@@ -366,10 +355,82 @@ const deleteContactEnquiry = async (req, res) => {
   }
 };
 
+// Super Admin: Reply to a contact enquiry.
+const replyContactEnquiry = async (req, res) => {
+  try {
+    if (!req.user || req.user.role !== "superAdmin") {
+      return res.status(req.user ? 403 : 401).json({
+        success: false,
+        message: "You do not have permission.",
+      });
+    }
+
+    const { replyMessage } = req.body || {};
+
+    if (
+      typeof replyMessage !== "string" ||
+      !replyMessage.trim() ||
+      replyMessage.trim().length > 3000
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Reply message is required and must be 3000 characters or fewer.",
+      });
+    }
+
+    const enquiry = await ContactMessage.findById(req.params.id);
+
+    if (!enquiry) {
+      return res.status(404).json({
+        success: false,
+        message: "Contact enquiry not found.",
+      });
+    }
+
+    const cleanReply = replyMessage.trim();
+
+    // Send reply to the enquiry submitter.
+    await sendEmail({
+      to: enquiry.email,
+      subject: `EduSchoolHub - Reply to your enquiry`,
+      text: cleanReply,
+      html: `<p>${escapeHtml(cleanReply).replace(/\n/g, "<br>")}</p>`,
+    });
+
+    // Update status only after the email is successfully sent.
+    enquiry.status = "replied";
+    enquiry.repliedAt = new Date();
+
+    await enquiry.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Reply sent successfully.",
+      data: enquiry,
+    });
+  } catch (error) {
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid contact enquiry ID.",
+      });
+    }
+
+    console.error("Contact enquiry reply failed:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to send enquiry reply.",
+    });
+  }
+};
+
 module.exports = {
   submitContactEnquiry,
   getContactEnquiries,
   getMyContactEnquiries,
   getContactEnquiryById,
   deleteContactEnquiry,
+  replyContactEnquiry,
 };

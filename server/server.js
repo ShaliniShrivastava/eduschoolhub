@@ -1,7 +1,8 @@
+
 require("dotenv").config();
+
 const dns = require("dns");
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
-
 
 const express = require("express");
 const cors = require("cors");
@@ -11,27 +12,40 @@ const { rateLimit } = require("express-rate-limit");
 
 const connectDB = require("./config/db");
 
-// Existing routes
-const authRoutes = require("./routes/authRoutes");
-const superAdminRoutes = require("./routes/superAdminRoutes");
-const googleAuthRoutes = require("./routes/googleAuthRoutes");
+// Authentication Routes
+const authRoutes = require("./routes/auth/authRoutes");
+const googleAuthRoutes = require("./routes/auth/googleAuthRoutes");
 
-// Main Website routes
+// Super Admin Routes
+const superAdminRoutes = require("./routes/superAdmin/superAdminRoutes");
+const schoolRoutes = require("./routes/superAdmin/schoolRoutes");
+const planRoutes = require("./routes/superAdmin/planRoutes");
+const subscriptionRoutes = require("./routes/superAdmin/subscriptionRoutes");
+const schoolAdminInviteRoutes = require("./routes/superAdmin/schoolAdminInviteRoutes");
+
+// Main Website Routes
 const mainWebsiteRoutes = require("./routes/mainWebsiteRoutes");
+
+// School Website Routes
+const schoolWebsiteRoutes = require("./routes/schoolWebsiteRoutes");
+
+// Public School Admin Invite Routes
+const publicSchoolAdminInviteRoutes = require("./routes/publicSchoolAdminInviteRoutes");
 
 const app = express();
 
 app.set("trust proxy", 1);
 
+// Security Middleware
 app.use(
   helmet({
     crossOriginOpenerPolicy: {
       policy: "same-origin-allow-popups",
     },
-  }),
+  })
 );
 
-// CORS configuration
+// CORS Configuration
 const allowedOrigins = (
   process.env.CLIENT_URL ||
   "http://localhost:5173,https://eduschoolhub.vercel.app"
@@ -54,13 +68,13 @@ app.use(
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-  }),
+  })
 );
 
 app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
 
-// Health endpoint
+// Health Endpoint
 app.get("/api/health", (req, res) => {
   return res.status(200).json({
     success: true,
@@ -68,7 +82,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Root endpoint
+// Root Endpoint
 app.get("/", (req, res) => {
   return res.status(200).json({
     success: true,
@@ -76,7 +90,7 @@ app.get("/", (req, res) => {
   });
 });
 
-// Database connection cache for Vercel
+// Database Connection Cache for Vercel
 let dbConnectionPromise;
 
 const ensureDBConnection = async (req, res, next) => {
@@ -112,13 +126,7 @@ const ensureDBConnection = async (req, res, next) => {
   }
 };
 
-// Ensure database connection before API routes
-app.use("/api/auth", ensureDBConnection);
-app.use("/api/superadmin", ensureDBConnection);
-app.use("/api/google-auth", ensureDBConnection);
-app.use("/api/main-website", ensureDBConnection);
-
-// Authentication rate limiter
+// Authentication Rate Limiter
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
@@ -130,18 +138,43 @@ const authLimiter = rateLimit({
   },
 });
 
-// Existing routes
-app.use("/api/auth", authLimiter, authRoutes);
-app.use("/api/superadmin", superAdminRoutes);
-app.use("/api/google-auth", googleAuthRoutes);
+// ========================================
+// API ROUTES WITH DATABASE CONNECTION
+// ========================================
 
-// Main Website - Single route file
-app.use("/api/main-website", mainWebsiteRoutes);
+// Authentication
+app.use("/api/auth", ensureDBConnection, authLimiter, authRoutes);
+app.use("/api/google-auth", ensureDBConnection, googleAuthRoutes);
 
-// Export Express app for Vercel
+// Super Admin
+app.use("/api/super-admin", ensureDBConnection, superAdminRoutes);
+app.use("/api/schools", ensureDBConnection, schoolRoutes);
+app.use("/api/plans", ensureDBConnection, planRoutes);
+app.use("/api/subscriptions", ensureDBConnection, subscriptionRoutes);
+
+// Super Admin Invite Management
+app.use("/api/super-admin", ensureDBConnection, schoolAdminInviteRoutes);
+
+// Public School Admin Invite
+app.use(
+  "/api/school-admin-invites",
+  ensureDBConnection,
+  publicSchoolAdminInviteRoutes
+);
+
+// Main Website
+app.use("/api/main-website", ensureDBConnection, mainWebsiteRoutes);
+
+// School Website
+app.use("/api/school-website", ensureDBConnection, schoolWebsiteRoutes);
+
+// Export Express App for Vercel
 module.exports = app;
 
-// Run local server
+// ========================================
+// LOCAL SERVER
+// ========================================
+
 if (require.main === module) {
   const PORT = process.env.PORT || 5000;
 
@@ -153,7 +186,7 @@ if (require.main === module) {
         !process.env.MONGO_URI
       ) {
         throw new Error(
-          "JWT_SECRET, JWT_REFRESH_SECRET or MONGO_URI is missing from .env",
+          "JWT_SECRET, JWT_REFRESH_SECRET or MONGO_URI is missing from .env"
         );
       }
 

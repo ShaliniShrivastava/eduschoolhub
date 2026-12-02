@@ -49,6 +49,7 @@ const {
   getMyContactEnquiries,
   getContactEnquiryById,
   deleteContactEnquiry,
+  replyContactEnquiry,
 } = require("../controllers/mainWebsite/contactController");
 
 const {
@@ -56,7 +57,7 @@ const {
   getDemoRequests,
   getMyDemoRequests,
   getDemoRequestById,
-  updateDemoRequest,
+  replyToDemoRequest,
   deleteDemoRequest,
 } = require("../controllers/mainWebsite/demoController");
 // Rate Limiters
@@ -115,6 +116,8 @@ router.get("/contact/:id", authMiddleware, getContactEnquiryById);
 
 router.delete("/contact/:id", ...adminOnly, deleteContactEnquiry);
 
+router.post("/contact/:id/reply", ...adminOnly, replyContactEnquiry);
+
 // DEMO REQUESTS
 
 router.post("/demo", authMiddleware, createDemoRequest);
@@ -125,7 +128,6 @@ router.get("/demo", ...adminOnly, getDemoRequests);
 
 router.get("/demo/:id", authMiddleware, getDemoRequestById);
 
-router.put("/demo/:id", ...adminOnly, updateDemoRequest);
-
 router.delete("/demo/:id", ...adminOnly, deleteDemoRequest);
+router.post("/demo/:id/send-details", ...adminOnly, replyToDemoRequest);
 module.exports = router;

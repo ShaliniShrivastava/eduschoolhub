@@ -1,398 +1,290 @@
-# EduSchoolHub – Backend Development
+# EduSchoolHub — Backend
 
-## Project Overview
+> Backend development documentation for EduSchoolHub, a multi-tenant School Management SaaS platform.
 
-EduSchoolHub is a multi-tenant School Management SaaS platform built using Node.js, Express.js, MongoDB and Mongoose.
+## 1. Project Overview
 
-The backend manages authentication, user sessions, role-based access, school management, website content, contact enquiries and demo requests.
+EduSchoolHub is a multi-tenant School Management SaaS platform. Its backend provides authentication, session management, role-based access, public website content management, contact enquiries, demo requests, Super Admin statistics, school creation and subscription plan configuration.
 
-## Technology Stack
+**Backend stack:** Node.js, Express.js, MongoDB, Mongoose  
+**API testing:** Postman  
+**Authentication:** JWT, HTTP-only cookies and Google OAuth
 
-- Node.js – Backend runtime
-- Express.js – REST API development
-- MongoDB & Mongoose – Database and data modelling
-- JWT – Authentication and session management
-- Bcrypt – Password hashing
-- Nodemailer – Email notifications and OTP delivery
-- Google OAuth – Google authentication
-- Helmet – Security headers
-- CORS – Cross-origin request configuration
+## 2. Technology Stack
 
----
+| Technology | Purpose |
+|---|---|
+| Node.js | Backend runtime |
+| Express.js | REST API framework |
+| MongoDB | Database |
+| Mongoose | Data modelling and database operations |
+| JWT | Authentication and session management |
+| Bcrypt | Password hashing |
+| Nodemailer | Email notifications and OTP delivery |
+| Google OAuth | Google authentication |
+| Helmet | HTTP security headers |
+| CORS | Cross-origin request configuration |
 
-## 1. Authentication Module
+## 3. Application Structure
 
-The authentication module manages user accounts, login, password recovery and secure sessions.
-
-### Authentication APIs
-
-| Method | Endpoint                      | Purpose                                       |
-| ------ | ----------------------------- | --------------------------------------------- |
-| POST   | `/api/auth/register`          | Register a School Admin account               |
-| POST   | `/api/auth/login`             | Authenticate users using email and password   |
-| POST   | `/api/auth/super-admin/login` | Authenticate Super Admin                      |
-| POST   | `/api/auth/google/register`   | Register using Google authentication          |
-| POST   | `/api/auth/google/login`      | Login using a linked Google account           |
-| POST   | `/api/auth/google/link`       | Link Google account to an authenticated user  |
-| GET    | `/api/auth/me`                | Retrieve currently authenticated user details |
-| PUT    | `/api/auth/profile`           | Update user profile information               |
-| PUT    | `/api/auth/change-password`   | Change the authenticated user's password      |
-| POST   | `/api/auth/logout`            | Clear authentication cookies                  |
-
-### Super Admin Setup
-
-- Initial Super Admin account creation through `scripts/createSuperAdmin.js`.
-- Email uniqueness validation.
-- Bcrypt password hashing.
-- Automatic `superAdmin` role assignment.
-- Account activation by default.
-- Support for additional Super Admin accounts when explicitly enabled.
-
-**Environment variables:**
-
-```env
-SUPER_ADMIN_NAME=Your Super Admin Name
-SUPER_ADMIN_EMAIL=your_admin_email
-SUPER_ADMIN_PASSWORD=your_password
-```
-
-**Create Super Admin:**
-
-```bash
-npm run create:super-admin
-```
-
-### Google Authentication
-
-- Google ID token verification on the backend.
-- Google registration and login.
-- Secure Google account linking.
-- Email matching and duplicate account checks.
-- Account activation verification.
-
-### Change Password
-
-- Common API for authenticated user roles.
-- Verifies the current password.
-- Requires a minimum of 8 characters for the new password.
-- Uppercase, lowercase, numbers and special characters are optional.
-- Confirms new password matching.
-- Prevents reuse of the current password.
-- Hashes the updated password using bcrypt.
-- Clears the access cookie after successful password change.
-
-### Password Recovery APIs
-
-| Method | Endpoint                    | Purpose                                 |
-| ------ | --------------------------- | --------------------------------------- |
-| POST   | `/api/auth/forgot-password` | Generate and email a password-reset OTP |
-| POST   | `/api/auth/reset-password`  | Verify OTP and set a new password       |
-
-**Implementation:**
-
-- Six-digit OTP generation.
-- OTP stored as SHA-256 hash.
-- OTP validity: 10 minutes.
-- Maximum 5 OTP verification attempts.
-- Password reset using bcrypt.
-- OTP data cleared after successful reset.
-
----
-
-## 2. Session Management
-
-Implemented JWT-based authentication using HTTP-only cookies.
-
-| Method | Endpoint            | Purpose                                              |
-| ------ | ------------------- | ---------------------------------------------------- |
-| POST   | `/api/auth/refresh` | Generate a new access token using the refresh token  |
-| GET    | `/api/auth/me`      | Verify the current session and retrieve user details |
-| POST   | `/api/auth/logout`  | Clear authentication cookies                         |
-
-### Session Features
-
-- Access Token validity: 15 minutes.
-- Refresh Token validity: 12 hours without Remember Me.
-- Refresh Token validity: 7 days with Remember Me.
-- HTTP-only cookie-based token storage.
-- Secure cookie configuration according to the environment.
-- Refresh token verification and account-status checks.
-- Remember Me preference maintained during session refresh.
-
-**Note:** Refreshing an Access Token does not extend the original Refresh Token expiry.
-
----
-
-## 3. Main Website Backend
-
-Main Website APIs were consolidated into a single `mainWebsiteRoutes.js` file while keeping controllers separate.
-
-**Base Route:** `/api/main-website`
-
-### Website Content Management
-
-The following sections have content management APIs:
-
-- Home
-- About
-- Features
-- Modules
-- Pricing
-
-| Method | Purpose                             |
-| ------ | ----------------------------------- |
-| GET    | Retrieve published website content  |
-| GET    | Retrieve content for administration |
-| PUT    | Save website content as draft       |
-| PATCH  | Publish saved draft                 |
-
-### Contact Enquiry
-
-**Endpoint:** `POST /api/contact`
-
-- Accepts contact enquiries.
-- Validates submitted information.
-- Stores enquiries in MongoDB.
-- Sends email notifications.
-- Uses rate limiting of 5 submissions per 15 minutes.
-
-### Book a Demo
-
-**Base Route:** `/api/demo-requests`
-
-- Submit demo requests.
-- Store school and contact information.
-- Retrieve demo requests for Super Admin.
-- Update demo request status.
-- Send email notifications for new requests.
-
----
-
-## 4. Contact Enquiry & Demo Request Development
-
-**Date: 22 October 2026**
-
-### Contact Enquiry Backend
-
-- Created `ContactMessage.js` model.
-- Added server-side validation.
-- Implemented enquiry storage in MongoDB.
-- Integrated existing Nodemailer service.
-- Used `SUPER_ADMIN_EMAIL` for notification recipients.
-- Enquiries are saved before email delivery is attempted.
-
-### Book a Demo
-
-- Existing demo request routes registered.
-- Demo request workflow integrated with the backend.
-- Controller and model details maintained in their respective files.
-
-**Main Files:**
-
-- `models/ContactMessage.js`
-- `controllers/contactController.js`
-- `routes/contactRoutes.js`
-- `routes/demoRoutes.js`
-- `services/emailService.js`
-
----
-
-## 5. Demo Request & Contact Enquiry Updates
-
-**Date: 2/11/2026**
-
-### Book a Demo API
-
-- Created `DemoRequest` model.
-- Added school, contact, student strength, preference, date, time and message fields.
-- Implemented request validation and MongoDB storage.
-- Added email notifications.
-- Configured public submission and protected Super Admin management routes.
-
-**Endpoint:** `POST /api/demo-requests`
-
-### Contact Enquiry API
-
-- Updated `ContactMessage` model.
-- Added enquiry validation and status management.
-- Supported `new`, `in-progress` and `resolved` statuses.
-- Implemented MongoDB storage and email notifications.
-- Configured rate limiting.
-
-**Endpoint:** `POST /api/contact`
-
-### Server Configuration
-
-- Registered Demo Request and Contact routes in `server.js`.
-- Added database connection handling.
-- Configured JSON parsing, CORS and request rate limiting.
-
----
-
-## 6. Main Website Routes Consolidation
-
-**Date: 3 November 2026**
-
-- Consolidated seven separate route files into `mainWebsiteRoutes.js`.
-- Kept controllers separate.
-- Preserved existing controller functions and middleware.
-- Registered Main Website APIs under `/api/main-website`.
-- Preserved authentication and Google Login routes.
-- Retained CORS, Helmet, cookie parser and database connection middleware.
-- Preserved Vercel deployment configuration.
-
-**Updated route structure:**
+The backend follows a modular structure: models define data, controllers implement business logic, routes expose endpoints, validators check incoming data, and middleware handles authentication and authorization.
 
 ```text
 server/
-└── routes/
-    ├── mainWebsiteRoutes.js
-    ├── authRoutes.js
-    ├── superAdminRoutes.js
-    └── googleAuthRoutes.js
+├── config/
+├── controllers/
+├── middleware/
+├── models/
+├── routes/
+├── services/
+├── validators/
+├── scripts/
+├── server.js
+├── package.json
+└── .env
 ```
 
----
+This is a high-level overview; individual module files are listed in the relevant sections. The application uses a single `server.js` entry point.
 
-## 7. Main Website API Development & Testing
+## 4. Main Modules
 
-**Date: 4/11/26**
+### 4.1 Authentication & User Management
 
-Completed and tested backend APIs for:
+Provides account registration, login, Google authentication, profile management and password operations.
 
-- Home – Get, Admin Get, Save Draft and Publish.
-- About – Get, Admin Get, Save Draft and Publish.
-- Features – Get, Admin Get, Save Draft and Publish.
-- Modules – Get, Admin Get, Save Draft and Publish.
-- Pricing – Get, Admin Get, Save Draft and Publish.
-- Contact – Submit and retrieve enquiries.
-- Demo – Create, retrieve and update demo requests.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/register` | Register a School Admin account |
+| POST | `/api/auth/login` | Email/password login |
+| POST | `/api/auth/super-admin/login` | Super Admin login |
+| POST | `/api/auth/google/register` | Register using Google |
+| POST | `/api/auth/google/login` | Login using a linked Google account |
+| POST | `/api/auth/google/link` | Link a Google account |
+| GET | `/api/auth/me` | Get the authenticated user |
+| PUT | `/api/auth/profile` | Update profile |
+| PUT | `/api/auth/change-password` | Change password |
+| POST | `/api/auth/logout` | Clear authentication cookies |
+| POST | `/api/auth/forgot-password` | Request a password-reset OTP |
+| POST | `/api/auth/reset-password` | Reset password using OTP |
+| POST | `/api/auth/refresh` | Refresh the access token |
 
-### Key Implementation
+**Super Admin setup**
 
-- Draft–Review–Publish workflow.
-- Super Admin authentication for protected management APIs.
-- Contact enquiry and demo request management.
-- Postman testing for the listed APIs.
+- Initial Super Admin creation is handled by `scripts/createSuperAdmin.js`.
+- Required environment variables: `SUPER_ADMIN_NAME`, `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`.
+- Run the configured script with `npm run create:super-admin`.
 
----
+**Password recovery**
 
-## 8. Remember Me & Backend Session Management
-
-**Date: 12 November 2026**
-
-### Remember Me Authentication
-
-- Added Remember Me support to email/password authentication.
-- Accepts a Boolean `rememberMe` field during login.
-- Generates Refresh Tokens according to the selected session duration.
-- Uses HTTP-only cookies for authentication tokens.
-
-### Session Management APIs
-
-- `POST /api/auth/refresh` – Renew Access Token.
-- `GET /api/auth/me` – Retrieve authenticated user details.
-- `POST /api/auth/logout` – Clear authentication cookies.
-
-### Security & Configuration
-
-- JWT-based Access and Refresh Tokens.
-- Refresh Token verification using `JWT_REFRESH_SECRET`.
-- Production cookies configured with `Secure` and `SameSite=None`.
-- Local development cookies configured with `SameSite=Lax`.
-- User status and role validation during session refresh.
-
-### Postman Testing
-
-- Super Admin login with Remember Me – Successful.
-- Access and Refresh Token cookie generation – Verified.
-- Refresh API – Successful.
-- Current session verification – Successful.
-- Logout cookie-clearing verification – Pending.
-
----
-
-## 9. Change Password API
-
-**Development Date: 13 November 2026**
-
-Implemented a common Change Password API for authenticated users.
-
-**Endpoint:** `PUT /api/auth/change-password`
-
-### Features
-
-- Current password verification.
-- Minimum 8-character password requirement.
-- Optional uppercase, lowercase, numbers and special characters.
-- New and confirm password matching.
-- Prevents using the existing password again.
-- Bcrypt password hashing with 12 salt rounds.
-- Clears the access cookie after successful password change.
-
-### Testing Status
-
-- Change Password API tested successfully using Postman.
-- Local backend testing completed successfully.
-
----
-
-## 10. Forgot Password & Reset Password APIs
-
-**Development Date: 13 November 2026**
-
-### Forgot Password
-
-**Endpoint:** `POST /api/auth/forgot-password`
-
-- Accepts registered email address.
-- Generates a six-digit OTP.
-- Sends OTP through the existing email service.
-- Stores OTP as a SHA-256 hash.
+- Generates a six-digit OTP and sends it by email.
+- Stores the OTP as a SHA-256 hash.
 - OTP expires after 10 minutes.
-- Limits OTP verification attempts to 5.
+- Allows up to five verification attempts.
+- Passwords are hashed using bcrypt.
 
-### Reset Password
+### 4.2 Session Management
 
-**Endpoint:** `POST /api/auth/reset-password`
+Authentication uses JWTs stored in HTTP-only cookies.
 
-- Verifies email and OTP.
-- Checks OTP expiry and attempt limits.
-- Requires a minimum of 8 password characters.
-- Uppercase, lowercase, numbers and special characters are optional.
-- Hashes the new password using bcrypt.
-- Clears OTP information after successful reset.
-- Resets failed login attempts and account lock status.
+| Token / setting | Validity |
+|---|---|
+| Access token | 15 minutes |
+| Refresh token without Remember Me | 12 hours |
+| Refresh token with Remember Me | 7 days |
 
-### Testing Status
+The refresh endpoint verifies the refresh token, user identity, account status and role before issuing a new access token. Refreshing an access token does not extend the original refresh-token expiry.
 
-- Forgot Password API tested successfully on localhost.
-- OTP email delivery verified.
-- Reset Password API implementation and route configured.
-- Successful Reset Password API testing pending.
+### 4.3 Main Website Content Management
 
----
+Main Website APIs are consolidated under `/api/main-website`.
 
-## 11. Security Implementation
+The content management workflow supports five website sections: Home, About, Features, Modules and Pricing.
+
+**Content workflow**
+
+1. Super Admin retrieves the current content.
+2. Super Admin saves changes as a draft.
+3. The draft is published when ready.
+4. Public APIs return published content.
+
+The `MainWebsiteContent` model stores page identity, draft content, published content, the updating Super Admin and the publication timestamp.
+
+**Pricing content endpoints**
+
+| Method | Endpoint | Access / purpose |
+|---|---|---|
+| GET | `/api/main-website/pricing` | Public: get published pricing content |
+| GET | `/api/main-website/pricing/admin` | Super Admin: get pricing content for administration |
+| PUT | `/api/main-website/pricing/draft` | Super Admin: save pricing draft |
+| POST | `/api/main-website/pricing/publish` | Super Admin: publish pricing draft |
+
+Pricing content management is separate from the subscription `Plan` model. Pricing API Postman verification and frontend integration were still pending in the latest recorded status.
+
+### 4.4 Contact Enquiries
+
+Contact enquiries are validated and stored in MongoDB. The existing Nodemailer service is used for notifications, with `SUPER_ADMIN_EMAIL` configured as the notification recipient. Enquiries are saved before email delivery is attempted.
+
+Recorded capabilities include:
+- Submit a contact enquiry.
+- Retrieve a user's own enquiries.
+- Super Admin retrieval and management.
+- Retrieve an individual enquiry.
+- Track enquiry status, including submitted, seen and replied/resolved states as implemented.
+- Rate limiting: five submissions per 15 minutes.
+
+**Submission endpoint:** `POST /api/contact`
+
+### 4.5 Demo Requests
+
+Demo requests capture school and contact information, student strength, role, online/offline preference, preferred date and time, and a message.
+
+**Base endpoint:** `/api/main-website/demo`
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/main-website/demo` | Submit a demo request |
+| GET | `/api/main-website/demo` | Get all demo requests (Super Admin) |
+| GET | `/api/main-website/demo/my-requests` | Get the logged-in user's requests |
+| GET | `/api/main-website/demo/:id` | Get a request by ID |
+| POST | `/api/main-website/demo/:id/send-details` | Send demo details email |
+| DELETE | `/api/main-website/demo/:id` | Delete a request (Super Admin) |
+
+**Demo request statuses**
+
+- `pending` — newly submitted
+- `seen` — viewed by Super Admin
+- `contacted` — demo details email sent successfully
+- `scheduled` — demo scheduled
+- `completed` — demo conducted
+- `cancelled` — request cancelled
+
+When Super Admin opens a pending request, its status changes to `seen` and the view timestamp is recorded. Sending demo details updates the status to `contacted` only after successful email delivery and records `contactedAt`.
+
+The model also records fields such as `seenAt`, `scheduledAt`, `adminNotes` and `emailNotificationSent`.
+
+### 4.6 Super Admin Dashboard Statistics
+
+**Endpoint:** `GET /api/superadmin/statistics`  
+**Access:** Super Admin only
+
+The statistics controller uses MongoDB count queries and aggregation across:
+- Users: total, role-wise, active/inactive and profile completion counts.
+- Contact enquiries: total, status, interested plan and billing preference breakdowns.
+- Demo requests: total, status and online/offline preference breakdowns.
+- Main Website content: total pages, published pages and pages with drafts.
+
+School statistics were excluded from the initial statistics scope and were to be added after the School module was finalized.
+
+### 4.7 School Management
+
+School creation is designed as a five-step workflow managed by Super Admin.
+
+| Step | Information collected |
+|---|---|
+| 1. Basic Information | School name/code, board, medium, school type, established year, classes, logo and academic session |
+| 2. Contact & Address | Contact numbers, official email, contact person, address, city, state, PIN code and country |
+| 3. Plan & Features | Selected plan, billing cycle, subscription type and features |
+| 4. Domain & Admin Access | Subdomain, custom domain, school panel URL and School Admin credentials |
+| 5. Review & Confirmation | Review information and confirm school creation |
+
+**School creation implementation**
+
+- Validates all five workflow steps.
+- Checks duplicate School Codes and subdomains.
+- Creates the School Admin account and hashes the password using bcrypt.
+- Retrieves the selected active Plan from the database.
+- Creates the school's Subscription using the selected plan configuration.
+- Uses a MongoDB transaction to create the School, User and Subscription together.
+- Generates the School Panel URL.
+
+**School Management endpoints**
+
+Base endpoint: `/api/schools`
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/schools` | Create a school |
+| GET | `/api/schools` | Get all schools |
+| GET | `/api/schools/stats` | Get school statistics |
+| GET | `/api/schools/:id` | Get a school by ID |
+| PUT | `/api/schools/:id` | Update a school |
+| PATCH | `/api/schools/:id/status` | Update school status |
+| POST | `/api/schools/validate/:step` | Validate a creation step |
+
+**Access:** Super Admin only.
+
+### 4.8 Dynamic Plan Management
+
+The `Plan` model stores configurable subscription plans. The currently supported plan names are `Basic`, `Professional` and `Premium`.
+
+Plan configuration includes description, monthly and yearly billing options, price and currency, feature availability, feature limits, display sort order and active/inactive status.
+
+**Configurable features**
+
+Students, Teachers, Attendance, Homework, Exams, Reports, Fees, Transport, Library, Custom Domain and Analytics.
+
+**Plan Management endpoints**
+
+Base endpoint: `/api/plans`
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/plans` | Create a plan |
+| GET | `/api/plans` | Get all plans |
+| GET | `/api/plans/active` | Get active plans |
+| GET | `/api/plans/:id` | Get a plan by ID |
+| PUT | `/api/plans/:id` | Update a plan |
+| PATCH | `/api/plans/:id/toggle-status` | Toggle active/inactive status |
+
+The toggle endpoint requires no request body. Each request switches the plan's `isActive` value.
+
+Plan APIs are protected by authentication and Super Admin role authorization.
+
+### 4.9 Subscription Data Model
+
+The `Subscription` model stores each school's subscription information, including the selected plan, billing cycle, subscription duration, amount, dates, status, payment information, feature overrides and payment history.
+
+A new subscription record is created for a school during the School Creation workflow. Dedicated Subscription Management APIs for retrieval, renewal and payment workflows were not yet implemented in the recorded development status.
+
+## 5. Key Backend Files
+
+| File | Responsibility |
+|---|---|
+| `server.js` | Application entry point and route registration |
+| `config/db.js` | MongoDB connection |
+| `models/User.js` | User accounts and roles |
+| `models/School.js` | School data |
+| `models/Plan.js` | Subscription plan definitions |
+| `models/Subscription.js` | School subscription records |
+| `controllers/planController.js` | Plan business logic |
+| `controllers/schoolController.js` | School management logic |
+| `validators/planValidator.js` | Plan request validation |
+| `validators/schoolValidator.js` | School workflow validation |
+| `routes/planRoutes.js` | Plan API routes |
+| `routes/schoolRoutes.js` | School API routes |
+| `services/emailService.js` | Email delivery |
+
+Other modules maintain their own model, controller and route files.
+
+## 6. Security & Authorization
 
 - Bcrypt password hashing.
 - JWT-based authentication.
 - HTTP-only authentication cookies.
-- Authentication middleware.
-- Role-based authorization middleware.
+- Authentication and role-based authorization middleware.
 - Google ID token verification.
-- OTP hashing and expiry validation.
-- Authentication rate limiting.
+- Hashed OTP storage, expiry and attempt limits.
+- Authentication and submission rate limiting.
 - Helmet security headers.
 - CORS configuration.
 - Environment-based secret management.
 - Sensitive fields excluded from public user responses.
 
----
+Administrative school and plan management endpoints are restricted to the Super Admin role.
 
-## 12. Environment Configuration
+## 7. Environment Configuration
 
-Configure the required variables in `server/.env` according to the enabled backend services.
+Create `server/.env` and configure the variables required by the enabled services.
 
 ```env
 PORT=5000
@@ -414,436 +306,32 @@ SMTP_PASS=your_email_app_password
 SMTP_FROM=EduSchoolHub <your_email_address>
 ```
 
-Keep actual credentials private. Never commit `.env` files, email app passwords or production secrets to GitHub.
+Use the actual variable names required by the project configuration. Never commit `.env` files, email app passwords or production secrets to GitHub.
 
----
-
-## 13. Running the Backend
-
-Navigate to the server directory:
+## 8. Run the Backend Locally
 
 ```bash
 cd server
-```
-
-Install dependencies:
-
-```bash
 npm install
 ```
 
-Configure environment variables and start the backend using the script defined in `package.json`.
-
-For a project with a `dev` script:
+Configure the environment variables, then start the backend using the script defined in `package.json`. For a project with a `dev` script:
 
 ```bash
 npm run dev
 ```
 
-**Local API Base URL:**
+**Local API base URL:**
 
 ```text
 http://localhost:5000/api
 ```
 
----
+## 9. API Testing
 
-**Project:** EduSchoolHub  
-**Backend Stack:** Node.js, Express.js, MongoDB and Mongoose  
-**API Testing:** Postman  
-**Authentication:** JWT, HTTP-only Cookies and Google OAuth
+Postman is used for backend API testing.
 
-# EduSchoolHub – Backend Development Updates
+For protected APIs, authenticate as the appropriate user and send the configured authentication cookie or token according to the existing middleware.
 
-## 22 October 2026 – Contact Enquiry Backend
+An implemented route should not be considered verified until its request and expected response have been tested.
 
-### 1. Contact Enquiry API
-
-- Created the Contact Enquiry functionality to store user enquiries in MongoDB.
-- Added server-side validation for required fields.
-- Added support for full name, school name, email, phone, role, student count, interested plan, billing cycle and message.
-- Reused the existing Nodemailer email service.
-- Configured notification emails using the `SUPER_ADMIN_EMAIL` environment variable.
-- Enquiries are saved before email delivery is attempted.
-- Added rate limiting to prevent excessive submissions.
-
-### 2. Contact Enquiry Files
-
-- `server/models/ContactMessage.js` – Contact enquiry schema.
-- `server/controllers/contactController.js` – Enquiry validation, database operations and email notification.
-- `server/routes/contactRoutes.js` – Contact API routes.
-- `server/services/emailService.js` – Existing email service.
-
-### 3. Contact Enquiry Workflow
-
-- Authenticated users can submit contact enquiries.
-- Users can view their own enquiries.
-- Super Admin can view all enquiries.
-- Super Admin can open individual enquiries and manage them.
-- Opening an enquiry changes its status from `submitted` to `seen`.
-- Super Admin can delete enquiries.
-
----
-
-## 2 November 2026 – Demo Request & Contact Enquiry Backend
-
-### 1. Book a Demo API
-
-- Created the `DemoRequest` model to store school demo requests.
-- Added fields for:
-  - School name
-  - Contact name
-  - Email
-  - Phone
-  - Student count
-  - Role
-  - Online/Offline preference
-  - Preferred date
-  - Preferred time
-  - Message
-- Updated `demoController.js` with server-side validation and database operations.
-- Added email notification to Super Admin for new demo requests.
-- Preserved the existing email notification functionality.
-
-### 2. Demo Request Workflow
-
-- Authenticated users can submit demo requests.
-- Users can view their own demo requests.
-- Super Admin can view all demo requests.
-- Super Admin can open individual requests.
-- Opening a pending request automatically changes its status to `seen`.
-- Super Admin can manage request details and delete requests.
-
-### 3. Demo Request Statuses
-
-- `pending`
-- `seen`
-- `contacted`
-- `scheduled`
-- `completed`
-- `cancelled`
-
-### 4. Contact Enquiry Updates
-
-- Added authenticated enquiry submission.
-- Added an API to retrieve enquiries belonging to the logged-in user.
-- Added an API to retrieve an individual enquiry.
-- Added Super Admin enquiry management and deletion.
-
----
-
-## 3 November 2026 – Main Website Backend Updates
-
-### 1. Main Website Routes Consolidation
-
-- Consolidated seven separate Main Website route files into one `mainWebsiteRoutes.js` file.
-- Kept individual controllers separate.
-- Preserved existing controller functions and middleware.
-- Mounted Main Website APIs under `/api/main-website`.
-
-### 2. Main Website Pages
-
-The following pages are managed through the Main Website backend:
-
-1. Home
-2. About
-3. Features
-4. Modules
-5. Pricing
-6. Contact
-7. Demo Requests
-
-### 3. Page Content Management APIs
-
-Home, About, Features, Modules and Pricing support the following operations:
-
-| Method | Purpose                            |
-| ------ | ---------------------------------- |
-| GET    | Fetch published page content       |
-| GET    | Fetch page content for Super Admin |
-| PUT    | Save page content as draft         |
-| POST   | Publish saved draft                |
-
-### 4. Contact APIs
-
-- Submit Contact Enquiry.
-- Get My Contact Enquiries.
-- Get All Contact Enquiries – Super Admin.
-- Get Contact Enquiry by ID.
-- Delete Contact Enquiry – Super Admin.
-
-### 5. Demo Request APIs
-
-- Create Demo Request.
-- Get My Demo Requests.
-- Get All Demo Requests – Super Admin.
-- Get Demo Request by ID.
-- Update Demo Request – Super Admin.
-- Delete Demo Request – Super Admin.
-
-### 6. Server Configuration
-
-- Registered the consolidated Main Website routes in `server.js`.
-- Mounted routes at `/api/main-website`.
-- Preserved existing authentication and Google Login routes.
-- Retained CORS configuration.
-- Retained Helmet security middleware.
-- Retained cookie parser and JSON body parsing.
-- Connected APIs with the existing MongoDB connection.
-- Preserved the existing database connection middleware.
-
----
-
-## 4 November 2026 – Main Website API Development & Testing
-
-### 1. Page Management APIs
-
-Configured and tested the following operations:
-
-- Home – Get, Admin Get, Save Draft, Publish.
-- About – Get, Admin Get, Save Draft, Publish.
-- Features – Get, Admin Get, Save Draft, Publish.
-- Modules – Get, Admin Get, Save Draft, Publish.
-- Pricing – Get, Admin Get, Save Draft, Publish.
-
-### 2. Contact and Demo APIs
-
-- Contact Enquiry submission and retrieval APIs.
-- Demo Request creation and retrieval APIs.
-- Demo Request management APIs.
-
-### 3. Key Implementation
-
-- Implemented the Draft–Review–Publish workflow for Main Website content.
-- Added Super Admin authentication for administrative APIs.
-- Added Contact Enquiry and Demo Request management.
-- Performed API testing using Postman.
-
----
-
-## 12 November 2026 – Remember Me & Backend Session Management
-
-### 1. Remember Me Authentication
-
-- Added Remember Me support to the existing email/password authentication flow.
-- Supports the `rememberMe` Boolean field during login.
-- When `rememberMe: true`, the Refresh Token is valid for 7 days.
-- When Remember Me is disabled, the Refresh Token has a 12-hour expiry.
-- Access Token validity is 15 minutes.
-- Authentication tokens are stored in HTTP-only cookies.
-- Cookie security settings are configured according to the deployment environment.
-
-### 2. Session Management APIs
-
-| Method | Endpoint            | Purpose                                          |
-| ------ | ------------------- | ------------------------------------------------ |
-| POST   | `/api/auth/refresh` | Generate a new Access Token                      |
-| GET    | `/api/auth/me`      | Verify current session and retrieve user details |
-| POST   | `/api/auth/logout`  | Clear authentication cookies                     |
-
-### 3. Session Refresh Workflow
-
-- Verifies the Refresh Token.
-- Validates token type, user ID, account status and role.
-- Generates a new Access Token after successful verification.
-- Preserves the Remember Me setting.
-- Rejects missing, expired or invalid Refresh Tokens.
-
-### 4. Authentication Cookie Management
-
-- Access Token and Refresh Token use HTTP-only cookies.
-- Production cookies use `Secure` and `SameSite=None`.
-- Local development cookies use `SameSite=Lax`.
-- Cookie expiration follows the Remember Me setting.
-- Logout clears both authentication cookies.
-
-### 5. Postman Testing
-
-- Super Admin login with Remember Me enabled – Successful.
-- Access Token and Refresh Token generation – Verified.
-- Refresh API – Successful.
-- Current session verification API – Successful.
-- Logout cookie-clearing verification – Pending.
-
----
-
-## 12 November 2026 – Change Password API
-
-### 1. Change Password Functionality
-
-- Implemented a common Change Password API for authenticated user roles.
-- Uses the existing authentication middleware.
-- Verifies the current password before changing it.
-- Validates the new password and confirmation.
-- Prevents using the same password again.
-- Hashes the new password using bcrypt with 12 salt rounds.
-- Clears the Access Token cookie after successful password change.
-- Requires the user to log in again with the new password.
-
-### 2. API Details
-
-| Method | Endpoint                    | Access             |
-| ------ | --------------------------- | ------------------ |
-| PUT    | `/api/auth/change-password` | Authenticated User |
-
-### 3. Request Body
-
-```json
-{
-  "currentPassword": "CurrentPassword123",
-  "newPassword": "NewPassword123",
-  "confirmPassword": "NewPassword123"
-}
-```
-
-### 4. Testing
-
-- Change Password API tested successfully using Postman.
-- Local backend API testing completed successfully.
-
----
-
-## 13 November 2026 – Forgot Password & Reset Password APIs
-
-### 1. Forgot Password API
-
-| Detail   | Value                       |
-| -------- | --------------------------- |
-| Method   | POST                        |
-| Endpoint | `/api/auth/forgot-password` |
-| Purpose  | Request password-reset OTP  |
-
-Features:
-
-- Generates a 6-digit OTP.
-- Sends OTP to the registered email address.
-- OTP expires after 10 minutes.
-- Stores OTP as a SHA-256 hash.
-- Allows a maximum of 5 OTP verification attempts.
-- Uses a generic response to protect account privacy.
-
-### 2. Reset Password API
-
-| Detail   | Value                      |
-| -------- | -------------------------- |
-| Method   | POST                       |
-| Endpoint | `/api/auth/reset-password` |
-| Purpose  | Reset password using OTP   |
-
-Features:
-
-- Verifies email and OTP.
-- Checks OTP expiry and attempt limits.
-- Requires a minimum password length of 8 characters.
-- Hashes the new password using bcrypt with 12 salt rounds.
-- Clears OTP data after successful password reset.
-- Resets failed login attempts and account lock status.
-
-### 3. Security Measures
-
-- OTP is never stored in plain text.
-- Uses timing-safe OTP comparison.
-- Expired OTPs cannot be reused.
-- Limits incorrect OTP attempts.
-
-### 4. Testing Status
-
-- Forgot Password API tested successfully on localhost.
-- OTP email delivery verified.
-- Reset Password API implementation and route are available.
-- Successful Reset Password API testing is pending.
-
----
-
-## 14 November 2026 – Main Website Content Management & Pricing Updates
-
-### 1. Main Website Content Model
-
-Updated the existing `MainWebsiteContent` model to manage all five Main Website pages using a single model.
-
-Supported pages:
-
-- Home
-- About
-- Features
-- Modules
-- Pricing
-
-### 2. Content Management Fields
-
-| Field              | Purpose                                        |
-| ------------------ | ---------------------------------------------- |
-| `page`             | Identifies the Main Website page               |
-| `draftContent`     | Stores unpublished content                     |
-| `publishedContent` | Stores content visible on the public website   |
-| `updatedBy`        | Stores the ID of the last updating Super Admin |
-| `publishedAt`      | Stores the last successful publishing date     |
-
-### 3. Draft–Publish Workflow
-
-- Super Admin saves page changes as draft content.
-- Draft content remains unpublished until approved for publishing.
-- Publishing copies draft content into `publishedContent`.
-- Public website APIs fetch only published content.
-- Each page is managed independently using its `page` value.
-
-### 4. Pricing Controller
-
-Reviewed the existing `pricingController.js`, which uses the shared `MainWebsiteContent` model.
-
-Implemented controller functions:
-
-- `getPricingPage` – Fetch published Pricing content.
-- `getPricingPageForAdmin` – Fetch Pricing content for Super Admin.
-- `savePricingPageDraft` – Save Pricing changes as draft.
-- `publishPricingPage` – Publish the saved Pricing draft.
-
-### 5. Pricing API Routes
-
-| Method | Endpoint                            | Access      | Purpose                       |
-| ------ | ----------------------------------- | ----------- | ----------------------------- |
-| GET    | `/api/main-website/pricing`         | Public      | Get published Pricing content |
-| GET    | `/api/main-website/pricing/admin`   | Super Admin | Get Pricing content for admin |
-| PUT    | `/api/main-website/pricing/draft`   | Super Admin | Save Pricing draft            |
-| POST   | `/api/main-website/pricing/publish` | Super Admin | Publish Pricing draft         |
-
-### 6. Postman Testing Status
-
-Pricing API testing is pending.
-
-Planned testing sequence:
-
-1. Get Published Pricing.
-2. Get Pricing For Admin.
-3. Save Pricing Draft.
-4. Publish Pricing.
-5. Fetch published Pricing again to verify the changes.
-
-### 7. Frontend Integration – Pending
-
-- Connect the existing `Pricing.jsx` page to the public Pricing API.
-- Replace static plan data with published backend content.
-- Display the latest published plans on the public website.
-- Connect the Super Admin Pricing editor with the draft and publish APIs.
-
----
-
-## Current Development Status – 14 November 2026
-
-| Module / Feature                 | Status                                               |
-| -------------------------------- | ---------------------------------------------------- |
-| Contact Enquiry Backend          | Implemented                                          |
-| Demo Request Backend             | Implemented                                          |
-| Main Website Route Consolidation | Completed                                            |
-| Home Page Content APIs           | Configured and tested                                |
-| About Page Content APIs          | Configured and tested                                |
-| Features Page Content APIs       | Configured and tested                                |
-| Modules Page Content APIs        | Configured and tested                                |
-| Pricing Page Content APIs        | Configured; Postman testing pending                  |
-| Remember Me Authentication       | Implemented                                          |
-| Session Refresh API              | Tested successfully                                  |
-| Current User Session API         | Tested successfully                                  |
-| Change Password API              | Tested successfully                                  |
-| Forgot Password API              | Tested successfully                                  |
-| Reset Password API               | Implementation available; successful testing pending |
-| Dynamic Pricing Frontend         | Pending                                              |

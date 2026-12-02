@@ -94,6 +94,10 @@ const demoRequestSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    contactedAt: {
+      type: Date,
+      default: null,
+    },
 
     scheduledAt: {
       type: Date,

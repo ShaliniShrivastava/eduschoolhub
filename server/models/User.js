@@ -8,6 +8,14 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    username: {
+      type: String,
+      default: null,
+      lowercase: true,
+      trim: true,
+      set: (value) => (value?.trim() ? value.trim().toLowerCase() : null),
+    },
+
     email: {
       type: String,
       required: true,
@@ -24,7 +32,6 @@ const userSchema = new mongoose.Schema(
       minlength: 8,
       select: false,
     },
-
     googleId: {
       type: String,
       default: null,
@@ -116,7 +123,6 @@ const userSchema = new mongoose.Schema(
 );
 
 // A Google identity can belong to only one user.
-
 userSchema.index(
   { googleId: 1 },
   {
@@ -127,4 +133,15 @@ userSchema.index(
   },
 );
 
-module.exports = mongoose.model("User", userSchema);
+// Username must be unique when provided.
+userSchema.index(
+  { username: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      username: { $type: "string" },
+    },
+  },
+);
+
+module.exports = mongoose.models.User || mongoose.model("User", userSchema);

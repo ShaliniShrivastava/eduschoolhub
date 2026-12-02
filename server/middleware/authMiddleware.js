@@ -2,7 +2,7 @@
 
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
-const { clearAccessCookie } = require("../services/sessionService");
+const { clearAccessCookie } = require("../services/auth/sessionService");
 
 const authMiddleware = async (req, res, next) => {
   try {

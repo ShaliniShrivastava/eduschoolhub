@@ -1,9 +1,11 @@
-const User = require("../models/User");
-const { verifyGoogleIdToken } = require("../services/googleAuthService");
+const User = require("../../models/User");
+const {
+  verifyGoogleIdToken,
+} = require("../../services/auth/googleAuthService");
 const {
   issueAccessCookie,
   clearAccessCookie,
-} = require("../services/sessionService");
+} = require("../../services/auth/sessionService");
 
 async function googleSuperAdminLogin(req, res) {
   try {
@@ -16,9 +18,9 @@ async function googleSuperAdminLogin(req, res) {
       });
     }
 
-    const authorizedEmail = (
-      process.env.SUPER_ADMIN_GOOGLE_EMAIL || ""
-    ).trim().toLowerCase();
+    const authorizedEmail = (process.env.SUPER_ADMIN_GOOGLE_EMAIL || "")
+      .trim()
+      .toLowerCase();
 
     if (!authorizedEmail) {
       console.error("SUPER_ADMIN_GOOGLE_EMAIL is not configured.");

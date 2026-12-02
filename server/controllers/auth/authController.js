@@ -1,7 +1,7 @@
-const User = require("../models/User");
+const User = require("../../models/User");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
-const { sendEmail } = require("../services/emailService");
+const { sendEmail } = require("../../services/auth/emailService");
 
 const {
   issueAccessCookie,
@@ -9,9 +9,11 @@ const {
   createAccessToken,
   getAccessCookieOptions,
   verifyRefreshToken,
-} = require("../services/sessionService");
+} = require("../../services/auth/sessionService");
 
-const { verifyGoogleIdToken } = require("../services/googleAuthService");
+const {
+  verifyGoogleIdToken,
+} = require("../../services/auth/googleAuthService");
 
 const MAX_ATTEMPTS = Infinity;
 // const MAX_ATTEMPTS = 5;

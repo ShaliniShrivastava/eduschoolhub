@@ -4,7 +4,7 @@ const rateLimit = require("express-rate-limit");
 const {
   googleSuperAdminLogin,
   googleSuperAdminLogout,
-} = require("../controllers/googleAuthController");
+} = require("../../controllers/auth/googleAuthController");
 
 const router = express.Router();
 

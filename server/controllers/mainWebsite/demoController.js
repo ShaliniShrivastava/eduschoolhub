@@ -1,6 +1,5 @@
-
 const DemoRequest = require("../../models/mainWebsite/DemoRequest");
-const { sendEmail } = require("../../services/emailService");
+const { sendEmail } = require("../../services/auth/emailService");
 
 const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -13,13 +12,17 @@ const validStrengths = [
 ];
 
 function escapeHtml(value = "") {
-  return String(value).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[char]);
+  return String(value).replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[char],
+  );
 }
 
 // Submit Demo Request
@@ -148,9 +151,7 @@ async function createDemoRequest(req, res) {
           `Students: ${demoRequest.studentCount}`,
           `Designation: ${demoRequest.role || "Not specified"}`,
           `Preference: ${demoRequest.preference}`,
-          `Preferred date: ${
-            demoRequest.preferredDate || "Not specified"
-          }`,
+          `Preferred date: ${demoRequest.preferredDate || "Not specified"}`,
           `Preferred time: ${demoRequest.preferredTime || "Not specified"}`,
           `Message: ${demoRequest.message || "None"}`,
           `Request ID: ${demoRequest._id}`,
@@ -179,13 +180,10 @@ async function createDemoRequest(req, res) {
 
       await DemoRequest.updateOne(
         { _id: demoRequest._id },
-        { $set: { emailNotificationSent: true } }
+        { $set: { emailNotificationSent: true } },
       );
     } catch (emailError) {
-      console.error(
-        "Demo notification email failed:",
-        emailError.message
-      );
+      console.error("Demo notification email failed:", emailError.message);
     }
 
     return res.status(201).json({
@@ -218,9 +216,7 @@ async function getDemoRequests(req, res) {
       });
     }
 
-    const requests = await DemoRequest.find()
-      .sort({ createdAt: -1 })
-      .lean();
+    const requests = await DemoRequest.find().sort({ createdAt: -1 }).lean();
 
     return res.status(200).json({
       success: true,
@@ -280,8 +276,7 @@ async function getDemoRequestById(req, res) {
 
     const isSuperAdmin = req.user?.role === "superAdmin";
     const isOwner =
-      request.userId &&
-      request.userId.toString() === req.user?._id?.toString();
+      request.userId && request.userId.toString() === req.user?._id?.toString();
 
     if (!isSuperAdmin && !isOwner) {
       return res.status(req.user ? 403 : 401).json({
@@ -314,114 +309,6 @@ async function getDemoRequestById(req, res) {
     return res.status(500).json({
       success: false,
       message: "Unable to load demo request.",
-    });
-  }
-}
-
-
-// Update Demo Request - Super Admin
-async function updateDemoRequest(req, res) {
-  try {
-    if (!req.user || req.user.role !== "superAdmin") {
-      return res.status(req.user ? 403 : 401).json({
-        success: false,
-        message: "You do not have permission.",
-      });
-    }
-
-    const { status, scheduledAt, adminNotes } = req.body;
-
-    const allowedStatuses = [
-      "pending",
-      "seen",
-      "contacted",
-      "scheduled",
-      "completed",
-      "cancelled",
-    ];
-
-    const updates = {};
-
-    if (status !== undefined) {
-      if (!allowedStatuses.includes(status)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid request status.",
-        });
-      }
-
-      updates.status = status;
-    }
-
-    if (scheduledAt !== undefined) {
-      if (scheduledAt === null || scheduledAt === "") {
-        updates.scheduledAt = null;
-      } else {
-        const date = new Date(scheduledAt);
-
-        if (Number.isNaN(date.getTime())) {
-          return res.status(400).json({
-            success: false,
-            message: "Invalid scheduled date.",
-          });
-        }
-
-        updates.scheduledAt = date;
-      }
-    }
-
-    if (adminNotes !== undefined) {
-      if (
-        typeof adminNotes !== "string" ||
-        adminNotes.length > 2000
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: "Admin notes must be 2000 characters or fewer.",
-        });
-      }
-
-      updates.adminNotes = adminNotes.trim();
-    }
-
-    if (Object.keys(updates).length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "No valid fields provided for update.",
-      });
-    }
-
-    const request = await DemoRequest.findByIdAndUpdate(
-      req.params.id,
-      { $set: updates },
-      { new: true, runValidators: true }
-    );
-
-    if (!request) {
-      return res.status(404).json({
-        success: false,
-        message: "Demo request not found.",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Demo request updated successfully.",
-      data: request,
-    });
-  } catch (error) {
-    if (error.name === "CastError") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid demo request ID.",
-      });
-    }
-
-    console.error("Update demo request error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to update demo request.",
     });
   }
 }
@@ -466,11 +353,110 @@ async function deleteDemoRequest(req, res) {
   }
 }
 
+const replyToDemoRequest = async (req, res) => {
+  try {
+    // Super Admin authorization
+    if (!req.user || req.user.role !== "superAdmin") {
+      return res.status(req.user ? 403 : 401).json({
+        success: false,
+        message: "You do not have permission.",
+      });
+    }
+
+    const { subject, message } = req.body;
+
+    // Validate email subject
+    if (
+      typeof subject !== "string" ||
+      !subject.trim() ||
+      subject.trim().length > 200
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email subject.",
+      });
+    }
+
+    // Validate email message
+    if (
+      typeof message !== "string" ||
+      !message.trim() ||
+      message.trim().length > 3000
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email message.",
+      });
+    }
+
+    const demoRequest = await DemoRequest.findById(req.params.id);
+
+    if (!demoRequest) {
+      return res.status(404).json({
+        success: false,
+        message: "Demo request not found.",
+      });
+    }
+
+    // Prevent duplicate email
+    if (demoRequest.status === "contacted") {
+      return res.status(409).json({
+        success: false,
+        message: "Demo details email has already been sent.",
+      });
+    }
+
+    // Send email to school's registered email
+    await sendEmail({
+      to: demoRequest.email,
+      subject: subject.trim(),
+      text: message.trim(),
+      html: `<p>${escapeHtml(message.trim()).replace(/\n/g, "<br>")}</p>`,
+    });
+
+    // Update only the required fields
+    const updatedRequest = await DemoRequest.updateOne(
+      {
+        _id: demoRequest._id,
+        status: { $ne: "contacted" },
+      },
+      {
+        $set: {
+          status: "contacted",
+          contactedAt: new Date(),
+        },
+      },
+      { runValidators: true },
+    );
+
+    if (updatedRequest.matchedCount === 0) {
+      throw new Error("Demo request could not be updated.");
+    }
+
+    const updatedDemoRequest = await DemoRequest.findById(
+      demoRequest._id,
+    ).lean();
+
+    return res.status(200).json({
+      success: true,
+      message: "Demo details email sent successfully.",
+      data: updatedDemoRequest,
+    });
+  } catch (error) {
+    console.error("Send demo details error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to send demo details email.",
+    });
+  }
+};
+
 module.exports = {
   createDemoRequest,
   getDemoRequests,
   getMyDemoRequests,
   getDemoRequestById,
-  updateDemoRequest,
+  replyToDemoRequest,
   deleteDemoRequest,
 };
