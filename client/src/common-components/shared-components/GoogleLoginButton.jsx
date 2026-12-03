@@ -19,6 +19,7 @@ export default function GoogleLoginButton({
             return;
           }
 
+          console.log("Google ID Token:", credentialResponse.credential);
           onCredential(credentialResponse.credential);
         }}
         onError={() => {

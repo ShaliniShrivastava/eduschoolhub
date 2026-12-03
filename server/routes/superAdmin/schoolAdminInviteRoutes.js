@@ -7,7 +7,7 @@ const roleMiddleware = require("../../middleware/roleMiddleware");
 
 const {
   sendSchoolAdminInvite,
-  getSchoolAdminInvites,
+  getAllSchoolAdminInvites,
   resendSchoolAdminInvite,
   cancelSchoolAdminInvite,
 } = require("../../controllers/superAdmin/schoolAdminInviteController");
@@ -28,10 +28,10 @@ router.post(
   sendSchoolAdminInvite
 );
 
-// Get school invites
+// Get all invitations across all schools
 router.get(
-  "/schools/:schoolId/invites",
-  getSchoolAdminInvites
+  "/invites",
+  getAllSchoolAdminInvites
 );
 
 // Resend invite

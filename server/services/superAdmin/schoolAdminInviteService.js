@@ -38,11 +38,17 @@ const escapeHtml = (value = "") => {
 
 // Generate invitation link using the school's panel URL
 const createInvitationLink = (school, token) => {
-  if (!school.schoolPanelUrl) {
-    throw new Error("School panel URL is not configured.");
-  }
+  const schoolPanelUrl = school.schoolPanelUrl?.replace(/\/+$/, "");
 
-  const baseUrl = school.schoolPanelUrl.replace(/\/+$/, "");
+  const clientUrl = (
+    process.env.CLIENT_URL?.split(",")[0] || ""
+  ).trim().replace(/\/+$/, "");
+
+  const baseUrl = schoolPanelUrl || clientUrl;
+
+  if (!baseUrl) {
+    throw new Error("Frontend URL is not configured.");
+  }
 
   return `${baseUrl}/admin/accept-invitation?token=${encodeURIComponent(token)}`;
 };
@@ -192,17 +198,13 @@ const sendInvitation = async ({ schoolId, adminName, email, phone }) => {
   };
 };
 
-// Get all invitations for a school
-const getSchoolInvitations = async (schoolId) => {
-  if (!mongoose.Types.ObjectId.isValid(schoolId)) {
-    throw new Error("Invalid school ID.");
-  }
-
+// Get all invitations across all schools
+const getAllInvitations = async () => {
   const now = new Date();
 
+  // Update expired pending invitations
   await SchoolAdminInvitation.updateMany(
     {
-      schoolId,
       status: "pending",
       expiresAt: { $lte: now },
     },
@@ -211,8 +213,10 @@ const getSchoolInvitations = async (schoolId) => {
     }
   );
 
-  return await SchoolAdminInvitation.find({ schoolId })
+  // Fetch all invitations without exposing token hashes
+  return await SchoolAdminInvitation.find({})
     .select("-tokenHash")
+    .populate("schoolId", "name schoolCode")
     .sort({ createdAt: -1 });
 };
 
@@ -449,7 +453,7 @@ const acceptInvitation = async ({ token, username, password }) => {
 
 module.exports = {
   sendInvitation,
-  getSchoolInvitations,
+  getAllInvitations,
   resendInvitation,
   cancelInvitation,
   verifyInvitation,

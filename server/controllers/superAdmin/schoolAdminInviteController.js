@@ -47,12 +47,10 @@ const sendSchoolAdminInvite = async (req, res) => {
   }
 };
 
-// Get invitations for a school
-const getSchoolAdminInvites = async (req, res) => {
+// Get all invitations across all schools
+const getAllSchoolAdminInvites = async (req, res) => {
   try {
-    const { schoolId } = req.params;
-
-    const invites = await inviteService.getSchoolInvitations(schoolId);
+    const invites = await inviteService.getAllInvitations();
 
     return res.status(200).json({
       success: true,
@@ -98,7 +96,7 @@ const cancelSchoolAdminInvite = async (req, res) => {
 
 module.exports = {
   sendSchoolAdminInvite,
-  getSchoolAdminInvites,
+  getAllSchoolAdminInvites,
   resendSchoolAdminInvite,
   cancelSchoolAdminInvite,
 };
