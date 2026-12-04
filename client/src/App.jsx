@@ -31,6 +31,7 @@ import ResetPassword from "./features/auth/auth-pages/ResetPassword.jsx";
 import SuperAdminLogin from "./features/super-admin/super-admin-pages/SuperAdminLogin.jsx";
 import SuperAdminDashboard from "./features/super-admin/super-admin-pages/SuperAdminDashboard.jsx";
 import WebsiteHomeEditor from "./features/super-admin/super-admin-pages/WebsiteHomeEditor.jsx";
+import AddSchool from "./features/super-admin/super-admin-pages/AddSchool.jsx";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
@@ -201,6 +202,12 @@ function App() {
                   path="/super-admin/schools"
                   element={<SchoolsManagementPlaceholder />}
                 />
+
+                {/* Add School */}
+<Route
+  path="/super-admin/schools/add"
+  element={<AddSchool />}
+/>
 
                 {/* Website CMS */}
                 <Route
